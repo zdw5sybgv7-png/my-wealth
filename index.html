@@ -593,4 +593,113 @@ document.addEventListener('visibilitychange',()=>{
   }
 })();
 </script>
+ 
+<script>
+(function(){
+  const KEY = 'myWealthWorkerToken';
+  const field = document.getElementById('marketKey');
+  const status = document.getElementById('marketStatus');
+  const test = document.getElementById('testMarketKey');
+
+  if(!field || !status || !test) return;
+
+  const panel = field.closest('.card');
+  panel.querySelector('label').textContent =
+    'Private access token';
+
+  panel.querySelectorAll('p')[0].textContent =
+    'Provider: EODHD via Cloudflare';
+
+  panel.querySelectorAll('p.muted')[
+    panel.querySelectorAll('p.muted').length - 1
+  ].textContent =
+    'Your access token is stored locally, unencrypted. ' +
+    'Your EODHD API key stays on Cloudflare.';
+
+  localStorage.removeItem('myWealthMarketKey');
+  field.value = localStorage.getItem(KEY) || '';
+
+  const save = document.getElementById('saveMarketKey');
+  save.textContent = 'Save access token';
+
+  save.onclick = () => {
+    const token = field.value.trim();
+    if(token.length < 32){
+      status.textContent = 'Enter your private access token.';
+      return;
+    }
+    localStorage.setItem(KEY, token);
+    status.textContent = 'Access token saved.';
+  };
+
+  const remove = document.getElementById('removeMarketKey');
+  remove.textContent = 'Remove access token';
+
+  remove.onclick = () => {
+    localStorage.removeItem(KEY);
+    field.value = '';
+    status.textContent = 'Access token removed.';
+  };
+
+  test.onclick = async () => {
+    test.disabled = true;
+    status.textContent = 'Connecting via Cloudflare...';
+
+    try {
+      const token = localStorage.getItem(KEY);
+      if(!token){
+        status.textContent = 'Save your access token first.';
+        return;
+      }
+
+      const response = await fetch(
+        'https://my-wealth-prices.madarasz-adam.workers.dev/test',
+        {
+          headers: {
+            Authorization: 'Bearer ' + token
+          },
+          cache: 'no-store',
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer'
+        }
+      );
+
+      const quote = await response.json();
+
+      if(!response.ok){
+        status.textContent =
+          'Error ' + response.status + ': ' +
+          (quote.error || 'Request failed');
+        return;
+      }
+
+      if(quote.symbol !== 'AAPL.US' ||
+         !Number.isFinite(quote.price) ||
+         quote.price <= 0 ||
+         !quote.date ||
+         quote.currency !== 'USD'){
+        throw new Error('Invalid quote');
+      }
+
+      status.textContent =
+        'Success! Apple closing price: $' +
+        quote.price.toFixed(2) +
+        ' | Date: ' + quote.date;
+
+    } catch(e) {
+      status.textContent =
+        'Connection failed. Portfolio unchanged.';
+    } finally {
+      test.disabled = false;
+    }
+  };
+
+  status.textContent = 'Ready for secure connection test.';
+
+  const subtitle = document.querySelector('header div');
+  if(subtitle){
+    subtitle.textContent = 'GBP edition · Version 1.5';
+  }
+})();
+</script> 
 </html>
