@@ -467,4 +467,130 @@ document.addEventListener('visibilitychange',()=>{
 });
 })();
 </script>
+  
+<script>
+(function(){
+  const KEY = 'myWealthMarketKey';
+  const panel = document.createElement('div');
+  panel.className = 'card';
+  panel.innerHTML = `
+    <h2>Automatic investment prices</h2>
+    <p class="muted">Provider: EODHD</p>
+    <label>Personal API key</label>
+    <input id="marketKey" type="password"
+      autocomplete="off" autocapitalize="off"
+      spellcheck="false">
+    <button id="saveMarketKey">Save API key</button>
+    <p></p>
+    <button id="testMarketKey" class="secondary">
+      Test connection
+    </button>
+    <p></p>
+    <button id="removeMarketKey" class="danger">
+      Remove API key
+    </button>
+    <p id="marketStatus" class="muted"></p>
+    <p class="muted">
+      Your key stays in local storage and is
+      sent only to EODHD for price requests.
+      Local storage is not encrypted.
+    </p>
+  `;
+
+  document.getElementById('settings').prepend(panel);
+
+  const field = document.getElementById('marketKey');
+  const status = document.getElementById('marketStatus');
+  const test = document.getElementById('testMarketKey');
+
+  try {
+    field.value = localStorage.getItem(KEY) || '';
+  } catch(e) {
+    status.textContent = 'Local storage unavailable.';
+  }
+
+  document.getElementById('saveMarketKey').onclick = () => {
+    const key = field.value.trim();
+    if(!key){
+      status.textContent = 'Enter your API key first.';
+      return;
+    }
+    try {
+      localStorage.setItem(KEY,key);
+      status.textContent = 'API key saved on this device.';
+    } catch(e) {
+      status.textContent = 'Unable to save API key.';
+    }
+  };
+
+  document.getElementById('removeMarketKey').onclick = () => {
+    try {
+      localStorage.removeItem(KEY);
+      field.value = '';
+      status.textContent = 'API key removed.';
+    } catch(e) {
+      status.textContent = 'Unable to remove API key.';
+    }
+  };
+
+  test.onclick = async () => {
+    test.disabled = true;
+    status.textContent = 'Testing connection...';
+    try {
+      const key = localStorage.getItem(KEY);
+      if(!key){
+        status.textContent = 'Save your API key first.';
+        return;
+      }
+
+      const url =
+        'https://eodhd.com/api/eod/AAPL.US' +
+        '?api_token=' + encodeURIComponent(key) +
+        '&fmt=json&order=d&limit=1';
+
+      const response = await fetch(url,{
+        cache:'no-store',
+        credentials:'omit',
+        referrerPolicy:'no-referrer'
+      });
+
+      if(!response.ok){
+        status.textContent =
+          'Connection returned HTTP ' + response.status +
+          '. Check account access and API allowance.';
+        return;
+      }
+
+      const quotes = await response.json();
+
+      if(!Array.isArray(quotes) ||
+         !quotes.length ||
+         !Number.isFinite(quotes[0].close) ||
+         quotes[0].close <= 0 ||
+         !quotes[0].date){
+        throw new Error('Invalid quote');
+      }
+
+      status.textContent =
+        'Success! Market data received. ' +
+        'Apple closing price: $' +
+        quotes[0].close.toFixed(2) +
+        ' | Date: ' + quotes[0].date;
+
+    } catch(e) {
+      status.textContent =
+        'Connection unavailable or invalid response. ' +
+        'Existing portfolio unchanged.';
+    } finally {
+      test.disabled = false;
+    }
+  };
+
+  const subtitle = document.querySelector('header div');
+  if(subtitle){
+    subtitle.textContent =
+      'GBP edition · Version 1.4';
+  }
+})();
+</script>
 </html>
