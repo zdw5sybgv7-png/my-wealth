@@ -3,58 +3,380 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Wealth</title>
-<meta name="theme-color" content="#173c30">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#142e25">
+<title>My Wealth</title>
 <style>
-body {
-  margin: 0;
-  background: #f1f4f2;
-  color: #173c30;
-  font-family: -apple-system, sans-serif;
-}
-header {
-  background: #173c30;
-  color: white;
-  padding: 32px 24px;
-}
-main { padding: 20px; }
-.card {
-  background: white;
-  border-radius: 20px;
-  padding: 24px;
-  margin-bottom: 16px;
-}
-h1 { margin: 8px 0; }
-button {
-  background: #173c30;
-  color: white;
-  border: none;
-  padding: 14px 20px;
-  border-radius: 12px;
-  font-size: 16px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f2;color:#18342a;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+header{background:#142e25;color:white;padding:28px 20px}
+header small{letter-spacing:2px;color:#a8c9b8}
+h1{margin:8px 0;font-size:30px}
+h2{font-size:19px}
+nav{display:flex;overflow:auto;gap:7px;padding:12px;background:white;position:sticky;top:0;z-index:5}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;background:#1c6248;color:white;cursor:pointer}
+nav button{white-space:nowrap;background:#e8f0eb;color:#18342a}
+main{padding:16px;max-width:760px;margin:auto}
+.card{background:white;border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 2px 10px #00000008}
+.big{font-size:36px;font-weight:750;letter-spacing:-1px;margin:10px 0}
+.muted{color:#718078;font-size:13px;line-height:1.5}
+.hero{background:#183c30;color:white}
+.hero .muted{color:#b9d4c5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{font-size:22px;font-weight:700;margin:8px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #e8eee9}
+.row:last-child{border:0}
+input,select{width:100%;padding:12px;border:1px solid #d5e0d9;border-radius:10px;background:white;font-size:16px;color:#18342a;margin:5px 0 12px}
+label{font-size:13px;color:#65776d}
+.hidden{display:none}
+.bar{height:9px;background:#e4ece6;border-radius:8px;overflow:hidden;margin:6px 0 14px}
+.fill{height:100%;background:#378363;border-radius:8px}
+.danger{background:#f5e7e7;color:#9c3535}
+.secondary{background:#e8f0eb;color:#18342a}
+.notice{background:#fff5df;color:#795a18;padding:14px;border-radius:12px;font-size:13px;line-height:1.5}
+svg{width:100%;height:auto}
+footer{padding:20px;text-align:center;color:#718078;font-size:12px}
 </style>
 </head>
 <body>
 <header>
-  <small>PERSONAL PORTFOLIO</small>
-  <h1>My Wealth</h1>
-  <p>GBP reporting</p>
+<small>PERSONAL PORTFOLIO</small>
+<h1>My Wealth</h1>
+<div>GBP edition · Version 1.2</div>
 </header>
+<nav>
+<button onclick="tab('overview')">Overview</button>
+<button onclick="tab('investments')">Investments</button>
+<button onclick="tab('property')">Property</button>
+<button onclick="tab('cash')">Cash & debt</button>
+<button onclick="tab('history')">History</button>
+<button onclick="tab('settings')">Settings</button>
+</nav>
 <main>
-  <div class="card">
-    <h2>Welcome to My Wealth</h2>
-    <p>Your personal wealth tracker.</p>
-    <button onclick="this.textContent='Success! App is working.'">
-      Test my app
-    </button>
-  </div>
-  <div class="card">
-    <h3>Private by design</h3>
-    <p>No personal financial data is included in this test.</p>
-  </div>
+<section id="overview">
+<div class="card hero">
+<div class="muted">CURRENT NET WORTH</div>
+<div class="big" id="net">£0</div>
+<div class="muted">Owned assets minus outstanding debt</div>
+</div>
+<div class="card">
+<div class="muted">INCLUDING POTENTIAL EQUITY</div>
+<div class="big" id="potential">£0</div>
+<div class="muted">Estimated future equity, not guaranteed wealth</div>
+</div>
+<div class="grid">
+<div class="card">
+<div class="muted">Total assets</div>
+<div class="metric" id="assets">£0</div>
+</div>
+<div class="card">
+<div class="muted">Total debt</div>
+<div class="metric" id="debt">£0</div>
+</div>
+<div class="card">
+<div class="muted">Property equity</div>
+<div class="metric" id="equity">£0</div>
+</div>
+<div class="card">
+<div class="muted">Investments</div>
+<div class="metric" id="invested">£0</div>
+</div>
+</div>
+<div class="card">
+<h2>Asset allocation</h2>
+<div id="allocation"></div>
+</div>
+<div class="card">
+<h2>Wealth development</h2>
+<div id="chart"></div>
+<button onclick="snapshot()">Save monthly snapshot</button>
+</div>
+<div class="notice">Values use manually entered prices and exchange rates. Potential equity is excluded from current net worth.</div>
+</section>
+<section id="investments" class="hidden">
+<h2>Investments & employee equity</h2>
+<div id="investmentList"></div>
+<button onclick="add('investment')">+ Add investment</button>
+<button class="secondary" onclick="add('potential')">+ Potential equity</button>
+</section>
+<section id="property" class="hidden">
+<h2>Properties</h2>
+<div id="propertyList"></div>
+<button onclick="add('property')">+ Add property</button>
+</section>
+<section id="cash" class="hidden">
+<h2>Cash & savings</h2>
+<div id="cashList"></div>
+<button onclick="add('cash')">+ Add savings</button>
+<h2>Outstanding loans</h2>
+<div id="debtList"></div>
+<button onclick="add('debt')">+ Add loan</button>
+</section>
+<section id="history" class="hidden">
+<h2>Monthly wealth history</h2>
+<div id="historyList"></div>
+<button onclick="snapshot()">Save monthly snapshot</button>
+</section>
+<section id="settings" class="hidden">
+<div class="card">
+<h2>Exchange rates</h2>
+<p class="muted">Enter the amount of each currency equal to £1. Starter rates are illustrative, not live.</p>
+<label>EUR per £1</label>
+<input id="eur" type="number" step="any">
+<label>USD per £1</label>
+<input id="usd" type="number" step="any">
+<label>HUF per £1</label>
+<input id="huf" type="number" step="any">
+<button onclick="saveRates()">Save rates</button>
+</div>
+<div class="card">
+<h2>Data & privacy</h2>
+<p class="muted">Your portfolio is stored in this browser on this device. No bank connections or financial server. Local storage is not encrypted by this app.</p>
+<button onclick="backup()">Export backup</button>
+<p></p>
+<button class="secondary" onclick="document.getElementById('file').click()">Import portfolio</button>
+<input id="file" type="file" accept=".json,application/json" style="display:none" onchange="restore(event)">
+</div>
+<div class="card">
+<h2>Storage test</h2>
+<button onclick="testStorage()">Test local storage</button>
+<p id="testResult"></p>
+</div>
+</section>
+<section id="editor" class="hidden">
+<div class="card">
+<h2 id="editorTitle">Edit holding</h2>
+<label>Name</label>
+<input id="name">
+<label>Category</label>
+<select id="type">
+<option value="investment">Investment</option>
+<option value="potential">Potential equity</option>
+<option value="property">Property</option>
+<option value="cash">Cash & savings</option>
+<option value="debt">Loan</option>
+</select>
+<label>Original currency</label>
+<select id="currency">
+<option>GBP</option><option>EUR</option><option>USD</option><option>HUF</option>
+</select>
+<label>Quantity (use 1 for account balances)</label>
+<input id="quantity" type="number" step="any" value="1">
+<label>Price per unit / balance</label>
+<input id="price" type="number" step="any">
+<label>Ownership allocation (%)</label>
+<input id="ownership" type="number" value="100" min="0" max="100">
+<label>Estimated total fees in GBP</label>
+<input id="fee" type="number" step="any" value="0">
+<label>Notes</label>
+<input id="notes">
+<button onclick="saveHolding()">Save holding</button>
+<button class="secondary" onclick="tab('overview')">Cancel</button>
+</div>
+</section>
 </main>
+<footer>My Wealth · Personal finance tracker</footer>
+<script>
+const KEY='myWealthGBP_v12';
+const fresh=()=>({
+rates:{GBP:1,EUR:1.1494,USD:1.3333,HUF:442.5287},
+items:[],history:[]
+});
+let data=fresh(),editing=-1;
+try{
+const saved=localStorage.getItem(KEY);
+if(saved)data=JSON.parse(saved);
+}catch(e){}
+const el=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('en-GB',{
+style:'currency',currency:'GBP',maximumFractionDigits:0
+}).format(n);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+function persist(){
+try{localStorage.setItem(KEY,JSON.stringify(data))}
+catch(e){alert('Storage unavailable. Export a backup before closing.')}
+render();
+}
+function value(i){
+return Math.max(0,
+Number(i.quantity)*Number(i.price)*
+Number(i.ownership)/100/
+Number(data.rates[i.currency])-Number(i.fee||0));
+}
+function total(type){
+return data.items.filter(i=>i.type===type)
+.reduce((a,i)=>a+value(i),0);
+}
+function totals(){
+let p=total('property'),inv=total('investment'),
+cash=total('cash'),debt=total('debt'),
+future=total('potential'),assets=p+inv+cash;
+return {p,inv,cash,debt,future,assets,
+net:assets-debt,potential:assets-debt+future};
+}
+function tab(id){
+document.querySelectorAll('main section').forEach(
+s=>s.classList.toggle('hidden',s.id!==id));
+window.scrollTo(0,0);
+}
+function list(types){
+let result=data.items.map((i,n)=>({i,n}))
+.filter(x=>types.includes(x.i.type));
+return result.length?result.map(({i,n})=>`
+<div class="card">
+<div class="row"><strong>${esc(i.name)}</strong>
+<strong>${money(value(i))}</strong></div>
+<p class="muted">${esc(i.currency)} · ${Number(i.quantity).toLocaleString('en-GB')} × ${Number(i.price).toLocaleString('en-GB')} · ${i.ownership}% allocation</p>
+<p class="muted">${esc(i.notes)}</p>
+<button class="secondary" onclick="edit(${n})">Edit</button>
+<button class="danger" onclick="removeHolding(${n})">Remove</button>
+</div>`).join(''):
+'<div class="card muted">No holdings added yet.</div>';
+}
+function render(){
+let t=totals();
+el('net').textContent=money(t.net);
+el('potential').textContent=money(t.potential);
+el('assets').textContent=money(t.assets);
+el('debt').textContent=money(t.debt);
+el('invested').textContent=money(t.inv);
+let mortgages=data.items.filter(i=>i.type==='debt'&&
+i.name.toLowerCase().includes('mortgage'))
+.reduce((a,i)=>a+value(i),0);
+el('equity').textContent=money(t.p-mortgages);
+el('allocation').innerHTML=[
+['Property',t.p],['Investments',t.inv],['Cash & savings',t.cash]
+].map(([n,v])=>`<div class="row"><span>${n}</span>
+<strong>${money(v)}</strong></div>
+<div class="bar"><div class="fill" style="width:${t.assets?100*v/t.assets:0}%"></div></div>`).join('');
+el('investmentList').innerHTML=list(['investment','potential']);
+el('propertyList').innerHTML=list(['property']);
+el('cashList').innerHTML=list(['cash']);
+el('debtList').innerHTML=list(['debt']);
+el('historyList').innerHTML=data.history.length?
+data.history.slice().reverse().map(h=>`
+<div class="card"><strong>${esc(h.date)}</strong>
+<div class="metric">${money(h.net)}</div>
+<div class="muted">Including potential: ${money(h.potential)}</div>
+</div>`).join(''):
+'<div class="card muted">No snapshots yet.</div>';
+['eur','usd','huf'].forEach(k=>
+el(k).value=data.rates[k.toUpperCase()]);
+drawChart();
+}
+function drawChart(){
+let h=data.history;
+if(h.length<2){
+el('chart').innerHTML='<p class="muted">Save at least two monthly snapshots to see your progress.</p>';
+return;
+}
+let min=Math.min(...h.map(x=>x.net));
+let max=Math.max(...h.map(x=>x.net));
+let points=h.map((x,i)=>
+`${15+i*290/(h.length-1)},${110-90*(x.net-min)/(max-min||1)}`
+).join(' ');
+el('chart').innerHTML=`<svg viewBox="0 0 320 130">
+<polyline points="${points}" fill="none" stroke="#378363" stroke-width="3" stroke-linecap="round"/>
+</svg><p class="muted">${money(h[0].net)} → ${money(h[h.length-1].net)}</p>`;
+}
+function add(type){
+editing=-1;
+el('editorTitle').textContent='Add holding';
+el('name').value='';
+el('type').value=type;
+el('currency').value='GBP';
+el('quantity').value=1;
+el('price').value='';
+el('ownership').value=100;
+el('fee').value=0;
+el('notes').value='';
+tab('editor');
+}
+function edit(n){
+editing=n;
+let i=data.items[n];
+el('editorTitle').textContent='Edit holding';
+['name','type','currency','quantity','price','ownership','fee','notes'].forEach(k=>
+el(k).value=i[k]??'');
+tab('editor');
+}
+function saveHolding(){
+let i={};
+['name','type','currency','notes'].forEach(k=>i[k]=el(k).value);
+['quantity','price','ownership','fee'].forEach(k=>i[k]=Number(el(k).value));
+if(!i.name.trim()||el('price').value===''||
+i.price<0||i.quantity<0||i.ownership<0||
+i.ownership>100||i.fee<0){
+alert('Please check the name and values.');return;
+}
+if(editing<0)data.items.push(i);
+else data.items[editing]=i;
+persist();
+tab(i.type==='property'?'property':
+['cash','debt'].includes(i.type)?'cash':'investments');
+}
+function removeHolding(n){
+if(confirm('Remove this holding?')){
+data.items.splice(n,1);persist();
+}
+}
+function saveRates(){
+let r={GBP:1,EUR:Number(el('eur').value),
+USD:Number(el('usd').value),HUF:Number(el('huf').value)};
+if(Object.values(r).some(x=>!Number.isFinite(x)||x<=0)){
+alert('Exchange rates must be positive.');return;
+}
+data.rates=r;persist();alert('Rates saved.');
+}
+function snapshot(){
+let date=new Date().toISOString().slice(0,7);
+let t=totals();
+let h={date,net:t.net,potential:t.potential,rates:{...data.rates}};
+data.history=data.history.filter(x=>x.date!==date);
+data.history.push(h);
+data.history.sort((a,b)=>a.date.localeCompare(b.date));
+persist();alert('Monthly snapshot saved.');
+}
+function backup(){
+let blob=new Blob([JSON.stringify(data,null,2)],
+{type:'application/json'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='my-wealth-private-backup.json';
+a.click();
+}
+async function restore(e){
+try{
+let d=JSON.parse(await e.target.files[0].text());
+if(!Array.isArray(d.items)||!Array.isArray(d.history)||
+!d.rates||['GBP','EUR','USD','HUF'].some(k=>
+!Number.isFinite(d.rates[k])||d.rates[k]<=0))
+throw Error();
+if(d.items.some(i=>typeof i.name!=='string'||
+!['investment','potential','property','cash','debt'].includes(i.type)||
+!['GBP','EUR','USD','HUF'].includes(i.currency)||
+['quantity','price','ownership','fee'].some(k=>
+!Number.isFinite(i[k])||i[k]<0)||i.ownership>100))
+throw Error();
+if(confirm('Replace the current portfolio with this backup?')){
+data=d;persist();tab('overview');
+}
+}catch(err){alert('Unable to import this portfolio file.')}
+e.target.value='';
+}
+function testStorage(){
+try{
+localStorage.setItem('wealthTest','ok');
+let ok=localStorage.getItem('wealthTest')==='ok';
+localStorage.removeItem('wealthTest');
+el('testResult').textContent=ok?
+'Success! Local storage is working.':'Storage test failed.';
+}catch(e){el('testResult').textContent='Storage is unavailable.'}
+}
+render();
+</script>
 </body>
 </html>
