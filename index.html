@@ -848,4 +848,364 @@ document.addEventListener('visibilitychange',()=>{
 
 })();
 </script>
+ 
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#151225;
+  --card:#241e38;
+  --lavender:#b9a2ff;
+  --mint:#83efd0;
+  --muted:#b4a9cf;
+}
+body{
+  background:var(--bg);
+  color:#f0eaff;
+}
+header{
+  background:linear-gradient(135deg,#211938,#30234c);
+  padding:32px 22px;
+}
+header h1{
+  color:var(--lavender);
+  letter-spacing:8px;
+  font-size:36px;
+}
+header small{
+  color:var(--mint);
+  letter-spacing:2px;
+}
+header div{color:var(--muted)}
+nav{
+  background:#1b172d;
+  border-bottom:1px solid #39304f;
+}
+nav button{
+  background:#302644;
+  color:#e1d6ff;
+}
+.card{
+  background:var(--card);
+  border:1px solid #ffffff0b;
+  border-radius:22px;
+  box-shadow:0 6px 24px #00000018;
+}
+.hero{
+  background:linear-gradient(135deg,#38275c,#24203e);
+  border:1px solid #b9a2ff35;
+}
+.hero .big{color:var(--mint)}
+.big{letter-spacing:-1.5px}
+.muted,.hero .muted{color:var(--muted)}
+.metric{color:#d7c9ff}
+button{
+  background:var(--lavender);
+  color:#211638;
+  font-weight:600;
+}
+.secondary{
+  background:#3a3054;
+  color:#e1d6ff;
+}
+.danger{
+  background:#48283c;
+  color:#ffadbe;
+}
+input,select{
+  background:#19152a;
+  border:1px solid #483b63;
+  color:#f0eaff;
+}
+label{color:var(--muted)}
+.row{border-color:#ffffff12}
+.bar{background:#39304f}
+.fill{
+  background:linear-gradient(90deg,#ad91ff,#83efd0);
+}
+.notice{
+  background:#302644;
+  color:#d5c9ef;
+}
+footer{color:var(--muted)}
+#novaLogo{
+  width:44px;
+  height:44px;
+  margin-bottom:8px;
+}
+#chart polyline{stroke:var(--mint)}
+</style>
+
+<script>
+(function(){
+  document.title='NOVA';
+  document.querySelector('header h1').textContent='NOVA';
+  document.querySelector('header small').textContent=
+    'YOUR WEALTH. YOUR UNIVERSE.';
+  document.querySelector('header div').textContent=
+    'GBP edition · Version 2.0';
+
+  document.querySelector('header').insertAdjacentHTML(
+    'afterbegin',
+    `<svg id="novaLogo" viewBox="0 0 64 64">
+      <path d="M32 3 L39 25 L61 32 L39 39
+      L32 61 L25 39 L3 32 L25 25Z"
+      fill="#b9a2ff"/>
+      <circle cx="32" cy="32" r="6"
+      fill="#83efd0"/>
+    </svg>`
+  );
+
+  document.querySelector('meta[name="theme-color"]')
+    .setAttribute('content','#151225');
+
+  document.querySelector('footer').textContent=
+    'NOVA · Personal wealth intelligence';
+
+  document.querySelector('#overview .notice')
+    .textContent=
+    'Market prices and exchange rates update automatically '+
+    'when available. Property, pension and cash balances '+
+    'are maintained manually. Potential equity is estimated.';
+
+  const base=
+    'https://my-wealth-prices.madarasz-adam.workers.dev';
+
+  const instruments=[
+    ['VWCE.XETRA','EUR',1,'IE00BK5BQT80'],
+    ['CNDX.LSE','USD',1,'IE00B53SZB19'],
+    ['EIMI.LSE','USD',1,'IE00BKM4GZ66'],
+    ['WISE.LSE','GBP',100,null],
+    ['WSE.US','USD',1,null]
+  ];
+
+  const panel=document.createElement('div');
+  panel.className='card';
+  panel.innerHTML=`
+    <h2>Market prices</h2>
+    <p class="muted" id="novaStatus">
+      Ready to refresh.
+    </p>
+    <button id="novaRefresh">Refresh investment prices</button>
+    <p class="muted">
+      Daily closing prices · EODHD
+    </p>
+    <div id="novaResults"></div>
+  `;
+
+  const old=document.getElementById('checkPrices');
+  if(old)old.closest('.card').remove();
+
+  document.getElementById('investments').prepend(panel);
+
+  const status=document.getElementById('novaStatus');
+  const results=document.getElementById('novaResults');
+  const button=document.getElementById('novaRefresh');
+
+  let busy=false;
+
+  function match(i){
+    if(!['investment','potential'].includes(i.type))
+      return null;
+
+    const n=i.name.toLowerCase();
+    const c=i.currency;
+
+    if(c==='EUR' && n.includes('vwce'))
+      return 'VWCE.XETRA';
+
+    if(c==='USD' && n.includes('cndx'))
+      return 'CNDX.LSE';
+
+    if(c==='USD' && n.includes('eimi'))
+      return 'EIMI.LSE';
+
+    if(n.includes('wise') && c==='GBP')
+      return 'WISE.LSE';
+
+    if(n.includes('wise') && c==='USD')
+      return 'WSE.US';
+
+    return null;
+  }
+
+  async function get(path,symbol,token){
+    const r=await fetch(
+      base+path+'?symbol='+encodeURIComponent(symbol),
+      {
+        headers:{Authorization:'Bearer '+token},
+        cache:'no-store',
+        credentials:'omit',
+        referrerPolicy:'no-referrer'
+      }
+    );
+
+    const j=await r.json();
+
+    if(!r.ok)throw Error(j.error||'Request failed');
+
+    return j;
+  }
+
+  async function refresh(){
+    if(busy)return;
+
+    const token=localStorage.getItem('myWealthWorkerToken');
+
+    if(!token){
+      status.textContent='Save your access token in Settings.';
+      return;
+    }
+
+    const today=new Date().toISOString().slice(0,10);
+    const attemptKey='novaMarketAttempts';
+    let attempts;
+
+    try{
+      attempts=JSON.parse(localStorage.getItem(attemptKey)||'{}');
+    }catch{
+      attempts={};
+    }
+
+    if(attempts.date!==today)
+      attempts={date:today,count:0};
+
+    if(attempts.count>=1){
+      status.textContent=
+        'Daily refresh already attempted. '+
+        'Next refresh available tomorrow.';
+      return;
+    }
+
+    attempts.count++;
+    localStorage.setItem(attemptKey,JSON.stringify(attempts));
+
+    busy=true;
+    button.disabled=true;
+    status.textContent='Checking latest market prices...';
+    results.textContent='';
+
+    let updated=0;
+
+    try{
+      for(const [symbol,currency,divisor,isin] of instruments){
+        const row=document.createElement('p');
+        row.className='muted';
+        results.appendChild(row);
+
+        try{
+          const info=await get('/instrument',symbol,token);
+
+          if(info.symbol!==symbol)
+            throw Error('Symbol mismatch');
+
+          if(isin && info.isin!==isin)
+            throw Error('ISIN mismatch');
+
+          const expected=divisor===100
+            ? ['GBX','GBp']
+            : [currency];
+
+          if(!expected.includes(info.currency))
+            throw Error('Currency mismatch');
+
+          const q=await get('/quote',symbol,token);
+
+          if(q.symbol!==symbol ||
+             !Number.isFinite(q.price) ||
+             q.price<=0 ||
+             !/^\d{4}-\d{2}-\d{2}$/.test(q.date||''))
+            throw Error('Invalid quote');
+
+          const age=Date.now()-Date.parse(q.date);
+
+          if(!Number.isFinite(age) ||
+             age>14*86400000 ||
+             age< -86400000)
+            throw Error('Quote date invalid or stale');
+
+          const price=q.price/divisor;
+
+          let count=0;
+
+          for(const i of data.items){
+            if(match(i)!==symbol)continue;
+
+            i.price=price;
+            i.marketDate=q.date;
+            i.marketSymbol=symbol;
+            count++;
+          }
+
+          updated+=count;
+
+          row.textContent=
+            symbol+' · '+currency+' '+price.toFixed(4)+
+            ' · '+q.date+' · '+count+' holdings updated';
+
+        }catch(e){
+          row.textContent=
+            symbol+' · '+e.message+
+            ' · Existing price retained';
+        }
+      }
+
+      if(updated){
+        data.marketUpdated=new Date().toISOString();
+        persist();
+      }
+
+      status.textContent=
+        updated+' holdings updated. '+
+        'Other values retained.';
+
+    }finally{
+      busy=false;
+      button.disabled=false;
+    }
+  }
+
+  button.onclick=refresh;
+
+  const originalList=list;
+
+  list=function(types){
+    return originalList(types);
+  };
+
+  if(data.marketUpdated){
+    status.textContent=
+      'Last successful update: '+
+      new Date(data.marketUpdated).toLocaleString('en-GB');
+  }
+
+  const originalTab=tab;
+
+  tab=function(id){
+    originalTab(id);
+    if(id==='investments'){
+      const cards=document.querySelectorAll(
+        '#investmentList .card'
+      );
+
+      const holdings=data.items.filter(i=>
+        ['investment','potential'].includes(i.type)
+      );
+
+      cards.forEach((card,n)=>{
+        const i=holdings[n];
+        if(!i || !i.marketDate)return;
+
+        const p=document.createElement('p');
+        p.className='muted';
+        p.style.color='#83efd0';
+        p.textContent='Market price: '+i.marketDate;
+        card.appendChild(p);
+      });
+    }
+  };
+
+  refresh();
+
+})();
+</script> 
 </html>
