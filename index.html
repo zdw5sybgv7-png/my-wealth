@@ -702,4 +702,150 @@ document.addEventListener('visibilitychange',()=>{
   }
 })();
 </script> 
+  
+<script>
+(function(){
+  const base =
+    'https://my-wealth-prices.madarasz-adam.workers.dev';
+
+  const symbols = [
+    'VWCE.XETRA',
+    'CNDX.LSE',
+    'EIMI.LSE',
+    'WISE.LSE',
+    'WSE.US'
+  ];
+
+  const panel = document.createElement('div');
+  panel.className = 'card';
+
+  panel.innerHTML = `
+    <h2>Investment price coverage</h2>
+    <p class="muted">
+      Check available market prices before
+      updating your portfolio.
+    </p>
+    <button id="checkPrices">
+      Check investment prices
+    </button>
+    <div id="priceResults"></div>
+  `;
+
+  document.getElementById('investments')
+    .prepend(panel);
+
+  const button = document.getElementById(
+    'checkPrices'
+  );
+
+  const results = document.getElementById(
+    'priceResults'
+  );
+
+  async function request(path,symbol,token){
+    const response = await fetch(
+      base + path + '?symbol=' +
+      encodeURIComponent(symbol),
+      {
+        headers:{
+          Authorization:'Bearer ' + token
+        },
+        cache:'no-store',
+        credentials:'omit',
+        referrerPolicy:'no-referrer'
+      }
+    );
+
+    const result = await response.json();
+
+    if(!response.ok){
+      throw new Error(
+        result.error || 'Request failed'
+      );
+    }
+
+    return result;
+  }
+
+  button.onclick = async () => {
+    const token = localStorage.getItem(
+      'myWealthWorkerToken'
+    );
+
+    if(!token){
+      results.textContent =
+        'Save your access token in Settings first.';
+      return;
+    }
+
+    button.disabled = true;
+    results.textContent = '';
+
+    try {
+      for(const symbol of symbols){
+        const row = document.createElement('p');
+        row.className = 'muted';
+        row.style.whiteSpace = 'pre-line';
+        row.textContent = symbol + ': Checking...';
+        results.appendChild(row);
+
+        const checks = await Promise.allSettled([
+          request('/instrument',symbol,token),
+          request('/quote',symbol,token)
+        ]);
+
+        const lines = [symbol];
+
+        if(checks[0].status === 'fulfilled'){
+          const i = checks[0].value;
+          lines.push(
+            i.name || 'Unknown instrument',
+            'Currency: ' + (i.currency || 'Unknown'),
+            'ISIN: ' + (i.isin || 'Unavailable')
+          );
+        } else {
+          lines.push(
+            'Instrument: ' + checks[0].reason.message
+          );
+        }
+
+        if(checks[1].status === 'fulfilled'){
+          const q = checks[1].value;
+
+          if(q.symbol === symbol &&
+             Number.isFinite(q.price) &&
+             q.price > 0 && q.date){
+            lines.push(
+              'Closing price: ' + q.price,
+              'Date: ' + q.date
+            );
+          } else {
+            lines.push('Invalid quote');
+          }
+        } else {
+          lines.push(
+            'Price: ' + checks[1].reason.message
+          );
+        }
+
+        row.textContent = lines.join('\n');
+      }
+
+      const done = document.createElement('p');
+      done.className = 'muted';
+      done.textContent =
+        'Check complete. Portfolio unchanged.';
+      results.appendChild(done);
+
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  document.querySelector('header div')
+    .textContent =
+      'GBP edition · Version 1.6';
+
+})();
+</script>
 </html>
