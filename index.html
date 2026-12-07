@@ -1208,4 +1208,57 @@ footer{color:var(--muted)}
 
 })();
 </script> 
+  
+<script>
+(function(){
+  document.title='NOVA';
+
+  function meta(name,content){
+    let m=document.querySelector('meta[name="'+name+'"]');
+    if(!m){
+      m=document.createElement('meta');
+      m.name=name;
+      document.head.appendChild(m);
+    }
+    m.content=content;
+  }
+
+  meta('apple-mobile-web-app-title','NOVA');
+  meta('application-name','NOVA');
+  meta('apple-mobile-web-app-capable','yes');
+  meta('apple-mobile-web-app-status-bar-style','black-translucent');
+  meta('theme-color','#151225');
+
+  document.querySelectorAll(
+    'link[rel="apple-touch-icon"],link[rel="icon"]'
+  ).forEach(e=>e.remove());
+
+  const icon=document.createElement('link');
+  icon.rel='apple-touch-icon';
+  icon.sizes='180x180';
+  icon.href='./nova-icon.png?v=21';
+  document.head.appendChild(icon);
+
+  const favicon=document.createElement('link');
+  favicon.rel='icon';
+  favicon.type='image/png';
+  favicon.href='./nova-icon.png?v=21';
+  document.head.appendChild(favicon);
+
+  document.querySelector('header div').textContent=
+    'GBP edition · Version 2.1';
+
+  const refresh=document.getElementById('novaRefresh');
+
+  if(refresh){
+    const originalRefresh=refresh.onclick;
+
+    refresh.onclick=function(){
+      if(refresh.disabled)return;
+      localStorage.removeItem('novaMarketAttempts');
+      return originalRefresh.call(this);
+    };
+  }
+})();
+</script>
 </html>
