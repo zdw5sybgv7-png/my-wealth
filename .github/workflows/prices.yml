@@ -1,1 +1,30 @@
 
+name: Market data connectivity test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Test market data connectivity
+        run: |
+          python - <<'PY'
+          import urllib.request
+          url = "https://finance.yahoo.com/"
+          request = urllib.request.Request(
+              url,
+              headers={"User-Agent": "Mozilla/5.0"}
+          )
+          with urllib.request.urlopen(
+              request, timeout=30
+          ) as response:
+              print("Connection status:", response.status)
+          PY
+
